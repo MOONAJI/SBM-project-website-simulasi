@@ -25,7 +25,6 @@ const GLOBAL_CSS = `
   --green-dim:#166534;
   --amber:    #f59e0b;
   --blue:     #3b82f6;
-  --red:      #ef4444;
   --text:     #c8d4cc;
   --text2:    #8cb09a;
   --muted:    #4a6352;
@@ -35,11 +34,14 @@ const GLOBAL_CSS = `
   --serif:    'Fraunces', serif;
 }
 body { background: var(--bg); color: var(--text); font-family: var(--sans); overflow-x: hidden; }
+/* page transitions */
 @keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
 .page-enter { animation: fadeUp .45s cubic-bezier(.22,1,.36,1) both; }
+/* scrollbar */
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+/* shared atoms */
 .mono { font-family: var(--mono); }
 .label {
   font-size: 9px; font-weight: 600; letter-spacing: .12em;
@@ -62,11 +64,11 @@ body { background: var(--bg); color: var(--text); font-family: var(--sans); over
 .chip {
   display:inline-flex; align-items:center; gap:5px;
   font-size:10px; border-radius:20px; padding:3px 9px;
-  cursor:default; user-select:none; transition:all .2s;
+  cursor:pointer; user-select:none; transition:all .2s;
 }
-.chip-green   { color:var(--green); background:rgba(34,197,94,.07);  border:1px solid rgba(34,197,94,.15); }
-.chip-offline { color:var(--red);   background:rgba(239,68,68,.07);  border:1px solid rgba(239,68,68,.15); }
-.chip-waiting { color:var(--amber); background:rgba(245,158,11,.07); border:1px solid rgba(245,158,11,.2);  }
+.chip-green { color:var(--green); background:rgba(34,197,94,.07); border:1px solid rgba(34,197,94,.15); }
+.chip-green:hover { background:rgba(34,197,94,.13); }
+.chip-offline { color:#ef4444; background:rgba(239,68,68,.07); border:1px solid rgba(239,68,68,.15); }
 .badge {
   font-family:var(--mono); font-size:9px; color:var(--muted);
   background:var(--surface2); border:1px solid var(--border2);
@@ -83,6 +85,7 @@ input[type=range]::-webkit-slider-thumb {
   cursor:pointer; transition:transform .15s;
 }
 input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.3); }
+/* bottom fab */
 .fab-goto-docs {
   display:flex; align-items:center; gap:10px;
   background: linear-gradient(135deg, #0f2016 0%, #0d1a10 100%);
@@ -100,66 +103,13 @@ input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.3); }
 }
 .fab-goto-docs svg { transition: transform .25s; }
 .fab-goto-docs:hover svg { transform: translateX(4px); }
-
-/* ── Waiting overlay ── */
-@keyframes pulse-ring {
-  0%   { transform:scale(.85); opacity:.6; }
-  50%  { transform:scale(1.1); opacity:1; }
-  100% { transform:scale(.85); opacity:.6; }
-}
-@keyframes spin-dot {
-  to { transform: rotate(360deg); }
-}
-.wait-overlay {
-  position:fixed; inset:0; z-index:50;
-  background: rgba(6,10,8,.88);
-  backdrop-filter: blur(6px);
-  display:flex; flex-direction:column;
-  align-items:center; justify-content:center;
-  gap:18px;
-}
-.wait-ring {
-  width:72px; height:72px; border-radius:50%;
-  border: 2px solid rgba(245,158,11,.15);
-  position:relative;
-  animation: pulse-ring 2.2s ease-in-out infinite;
-}
-.wait-ring::after {
-  content:''; position:absolute; inset:6px; border-radius:50%;
-  border: 2px solid transparent;
-  border-top-color: var(--amber);
-  border-right-color: rgba(245,158,11,.4);
-  animation: spin-dot 1.1s linear infinite;
-}
-.wait-title {
-  font-family: var(--mono); font-size:13px; color:var(--amber);
-  letter-spacing:.12em; text-transform:uppercase;
-}
-.wait-sub {
-  font-size:12px; color:var(--muted); max-width:280px; text-align:center; line-height:1.7;
-}
-.wait-error {
-  font-family:var(--mono); font-size:10px; color:rgba(239,68,68,.6);
-  background:rgba(239,68,68,.05); border:1px solid rgba(239,68,68,.1);
-  border-radius:5px; padding:6px 14px; max-width:360px;
-  text-align:center; word-break:break-all;
-}
-.wait-ws-status {
-  font-family:var(--mono); font-size:9px; color:var(--dim);
-  letter-spacing:.08em;
-}
 `;
 
 /* ══════════════════════════════════════════════════════════════
-   CONFIG
+   DASHBOARD COMPONENTS
 ══════════════════════════════════════════════════════════════ */
-const WS_URL  = "ws://localhost:8765/ws";
-const API_URL = "http://localhost:8765";
 const HIST_LEN = 60;
 
-/* ══════════════════════════════════════════════════════════════
-   HELPERS
-══════════════════════════════════════════════════════════════ */
 function adcToVolt(v) { return ((v / 4095) * 3.3).toFixed(3); }
 function calcFreq(psc, per) { return (16_000_000 / ((psc + 1) * (per + 1))).toFixed(2); }
 function calcDuty(pulse, period) { return ((pulse / (period + 1)) * 100).toFixed(1); }
@@ -168,9 +118,6 @@ function fmtUptime(s) {
     .map(n => n.toString().padStart(2,"0")).join(":");
 }
 
-/* ══════════════════════════════════════════════════════════════
-   DASHBOARD COMPONENTS
-══════════════════════════════════════════════════════════════ */
 function PWMWave({ duty, freq }) {
   const cycles = 3, W = 400, H = 78, pad = 10;
   const cw = (W - pad*2) / cycles;
@@ -229,133 +176,48 @@ function ChartTip({ active, payload }) {
   );
 }
 
-/* ══════════════════════════════════════════════════════════════
-   WAITING OVERLAY — tampil saat ST-Link belum terhubung
-══════════════════════════════════════════════════════════════ */
-function WaitingOverlay({ error, wsState }) {
-  const wsLabel = { connecting:"Menyambung ke backend…", open:"Backend terhubung", closed:"Backend tidak aktif", error:"Koneksi backend gagal" };
-
-  return (
-    <div className="wait-overlay">
-      <div className="wait-ring"/>
-      <div className="wait-title">Menunggu ST-Link…</div>
-      <div className="wait-sub">
-        Tancapkan kabel USB ST-Link ke laptop/PC.<br/>
-        Monitor akan aktif otomatis saat terdeteksi.
-      </div>
-      {error && error !== "Menunggu ST-Link… Tancapkan kabel USB ST-Link." && (
-        <div className="wait-error">{error}</div>
-      )}
-      <div className="wait-ws-status">
-        {wsLabel[wsState] ?? wsState}
-      </div>
-    </div>
-  );
-}
-
-/* ══════════════════════════════════════════════════════════════
-   DASHBOARD
-══════════════════════════════════════════════════════════════ */
-const DEFAULT_HIST = () => Array.from({length:HIST_LEN}, (_,i) => ({t:i, v:0}));
-
 function Dashboard({ onGoToDocs }) {
-  /* ── State (semua diisi dari WebSocket) ── */
-  const [connected, setConnected] = useState(false);
-  const [wsState,   setWsState]   = useState("connecting"); // connecting | open | closed | error
-  const [adc,       setAdc]       = useState(0);
-  const [psc,       setPsc]       = useState(15999);
-  const [period,    setPeriod]    = useState(499);
-  const [pulse,     setPulse]     = useState(250);
-  const [uptime,    setUptime]    = useState(0);
-  const [error,     setError]     = useState(null);
-  const [hist,      setHist]      = useState(DEFAULT_HIST);
-  const [adcStats,  setAdcStats]  = useState({min:0, max:0, sum:0});
-  const [writing,   setWriting]   = useState(false); // feedback saat slider menulis ke STM32
-
-  const tick      = useRef(HIST_LEN);
-  const wsRef     = useRef(null);
-  const reconnect = useRef(null);
-
-  /* ── WebSocket: sambung ke backend, auto-reconnect ── */
-  const connect = useCallback(() => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) return;
-    setWsState("connecting");
-
-    const ws = new WebSocket(WS_URL);
-    wsRef.current = ws;
-
-    ws.onopen = () => {
-      setWsState("open");
-    };
-
-    ws.onmessage = (e) => {
-      try {
-        const d = JSON.parse(e.data);
-
-        setConnected(!!d.connected);
-        setError(d.error ?? null);
-
-        if (d.connected) {
-          const v = d.adc ?? 0;
-          setAdc(v);
-          setPsc(d.psc   ?? 15999);
-          setPeriod(d.period ?? 499);
-          setPulse(d.pulse  ?? 250);
-          setUptime(d.uptime ?? 0);
-
-          /* Rolling history */
-          setHist(h => {
-            const next = [...h.slice(1), {t: tick.current++, v}];
-            setAdcStats({
-              min: Math.min(...next.map(x=>x.v)),
-              max: Math.max(...next.map(x=>x.v)),
-              sum: next.reduce((a,x)=>a+x.v, 0),
-            });
-            return next;
-          });
-        }
-      } catch (_) {}
-    };
-
-    ws.onerror = () => setWsState("error");
-
-    ws.onclose = () => {
-      setWsState("closed");
-      setConnected(false);
-      /* Auto-reconnect setiap 2 detik jika backend mati */
-      reconnect.current = setTimeout(connect, 2000);
-    };
-  }, []);
+  const [connected, setConnected] = useState(true);
+  const [adc, setAdc] = useState(2048);
+  const [psc] = useState(15999);
+  const [period, setPeriod] = useState(499);
+  const [pulse, setPulse] = useState(250);
+  const [hist, setHist] = useState(() => Array.from({length:HIST_LEN}, (_,i) => ({t:i,v:2048})));
+  const [uptime, setUptime] = useState(0);
+  const [adcStats, setAdcStats] = useState({min:2048,max:2048,sum:2048*HIST_LEN});
+  const phase = useRef(0);
+  const tick = useRef(HIST_LEN);
 
   useEffect(() => {
-    connect();
-    return () => {
-      clearTimeout(reconnect.current);
-      wsRef.current?.close();
-    };
-  }, [connect]);
-
-  /* ── Tulis register ke STM32 via REST ── */
-  const writeReg = async (register, value) => {
-    if (!connected) return;
-    setWriting(true);
-    try {
-      await fetch(`${API_URL}/write`, {
-        method: "POST",
-        headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({register, value: +value}),
+    const id = setInterval(() => {
+      if (!connected) return;
+      phase.current += 0.06;
+      const noise = (Math.random()-.5)*120;
+      const v = Math.max(0, Math.min(4095, Math.round(2048 + Math.sin(phase.current)*1600 + Math.sin(phase.current*3.3)*280 + noise)));
+      setAdc(v);
+      setHist(h => {
+        const next = [...h.slice(1), {t: tick.current++, v}];
+        setAdcStats({
+          min: Math.min(...next.map(x=>x.v)),
+          max: Math.max(...next.map(x=>x.v)),
+          sum: next.reduce((a,x)=>a+x.v,0),
+        });
+        return next;
       });
-    } catch (_) {}
-    finally { setWriting(false); }
-  };
+    }, 300);
+    return () => clearInterval(id);
+  }, [connected]);
 
-  /* ── Computed ── */
-  const freq      = calcFreq(psc, period);
-  const duty      = parseFloat(calcDuty(pulse, period));
+  useEffect(() => {
+    const id = setInterval(() => setUptime(u => u+1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const freq = calcFreq(psc, period);
+  const duty = parseFloat(calcDuty(pulse, period));
   const dutyColor = duty > 75 ? "#f59e0b" : duty < 25 ? "#3b82f6" : "#22c55e";
-  const volt      = adcToVolt(adc);
+  const volt = adcToVolt(adc);
 
-  /* ── Dashboard CSS ── */
   const css = `
     .db-wrap { padding: 20px 24px 40px; min-height:100vh; position:relative; }
     .db-wrap::before { content:''; position:fixed; inset:0; background:
@@ -366,8 +228,7 @@ function Dashboard({ onGoToDocs }) {
     .hdr { display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; padding-bottom:14px; border-bottom:1px solid #0f1a12; flex-wrap:wrap; gap:10px; }
     .hdr-ident { display:flex; align-items:center; gap:12px; }
     .hdr-dot { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 10px var(--green); animation:pdot 2s ease-in-out infinite; flex-shrink:0; }
-    .hdr-dot.offline { background:var(--amber); box-shadow:0 0 10px var(--amber); }
-    @keyframes pdot { 0%,100%{ box-shadow:0 0 8px currentColor; } 50%{ box-shadow:0 0 20px currentColor; } }
+    @keyframes pdot { 0%,100%{ box-shadow:0 0 8px var(--green); } 50%{ box-shadow:0 0 20px var(--green); } }
     .hdr-title { font-size:12px; font-weight:600; color:#e2ebe5; letter-spacing:.08em; text-transform:uppercase; }
     .hdr-sub { font-size:10px; color:var(--muted); margin-top:1px; }
     .hdr-right { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
@@ -399,7 +260,6 @@ function Dashboard({ onGoToDocs }) {
     .ctrl-hd { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; }
     .cn { font-size:9px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; }
     .cv { font-family:var(--mono); font-size:11px; color:var(--green); }
-    .cv.writing { color:var(--amber); }
     .chart-h { height:130px; }
     .si-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
     .si { background:var(--surface2); border:1px solid var(--border); border-radius:5px; padding:6px 8px; }
@@ -414,40 +274,31 @@ function Dashboard({ onGoToDocs }) {
     .irq-row:last-of-type { border-bottom:none; }
     .irq-name { font-family:var(--mono); color:#6a9079; font-size:9px; }
     .docs-btn-wrap { display:flex; justify-content:center; padding: 8px 0 4px; }
-    input[type=range]:disabled { opacity:.35; cursor:not-allowed; }
     @media(max-width:860px){.g3{grid-template-columns:1fr 1fr}.g3b{grid-template-columns:1fr 1fr}}
     @media(max-width:580px){.g3,.g3b{grid-template-columns:1fr}}
   `;
 
-  /* ── Chip status ── */
-  const chipClass = connected ? "chip-green" : wsState === "closed" || wsState === "error" ? "chip-offline" : "chip-waiting";
-  const chipLabel = connected ? "CONNECTED" : wsState === "closed" || wsState === "error" ? "BACKEND OFFLINE" : "WAITING…";
-
   return (
     <>
       <style>{css}</style>
-
-      {/* Overlay waiting ketika ST-Link belum tancap */}
-      {!connected && <WaitingOverlay error={error} wsState={wsState}/>}
-
-      <div className="db-wrap page-enter" style={!connected ? {filter:"blur(1.5px) grayscale(.4)", pointerEvents:"none", userSelect:"none"} : {}}>
-
+      <div className="db-wrap page-enter">
         {/* Header */}
         <header className="hdr">
           <div className="hdr-ident">
-            <div className={`hdr-dot${connected?"":""}`} style={connected ? {} : {background:"var(--amber)",boxShadow:"0 0 10px var(--amber)"}}/>
+            <div className="hdr-dot"/>
             <div>
               <div className="hdr-title">SBM Monitor</div>
-              <div className="hdr-sub">sbmproject · dnday · STM32F401CCUx · Live via ST-Link</div>
+              <div className="hdr-sub">sbmproject · dnday · main branch</div>
             </div>
           </div>
           <div className="hdr-right">
             <div className="badge">MCU <span>STM32F401CCUx</span></div>
             <div className="badge">CLK <span>16 MHz</span></div>
             <div className="badge">UPTIME <span>{fmtUptime(uptime)}</span></div>
-            <div className={`chip ${chipClass}`}>
+            <div className={`chip ${connected ? "chip-green" : "chip-offline"}`}
+              onClick={() => setConnected(c => !c)}>
               <div style={{width:5,height:5,borderRadius:"50%",background:"currentColor"}}/>
-              {chipLabel}
+              {connected ? "CONNECTED" : "OFFLINE"}
             </div>
           </div>
         </header>
@@ -491,46 +342,19 @@ function Dashboard({ onGoToDocs }) {
               <div className="duty-big" style={{color:dutyColor}}>{duty}<span>%</span></div>
               <div className="duty-sub">PWM on-time ratio</div>
             </div>
-            {/* Slider: tulis langsung ke STM32 via REST */}
             <div className="ctrl">
               {[
-                {
-                  label:"Pulse width",
-                  val:`${pulse} / ${period+1}`,
-                  min:0, max:period, cur:pulse,
-                  set:(v) => {
-                    setPulse(+v);
-                    writeReg("pulse", +v);
-                  }
-                },
-                {
-                  label:"Period (ARR)",
-                  val:period,
-                  min:99, max:9999, cur:period,
-                  set:(v) => {
-                    setPeriod(+v);
-                    setPulse(p => Math.min(p, +v));
-                    writeReg("period", +v);
-                  }
-                },
+                {label:"Pulse width", val:`${pulse} / ${period+1}`, min:0, max:period, cur:pulse, set:(v)=>setPulse(+v)},
+                {label:"Period (ARR)", val:period, min:99, max:9999, cur:period, set:(v)=>{setPeriod(+v);setPulse(p=>Math.min(p,+v))}},
               ].map(c=>(
                 <div key={c.label}>
                   <div className="ctrl-hd">
                     <span className="cn">{c.label}</span>
-                    <span className={`cv${writing?" writing":""}`}>{c.val}</span>
+                    <span className="cv">{c.val}</span>
                   </div>
-                  <input
-                    type="range" min={c.min} max={c.max} value={c.cur}
-                    disabled={!connected}
-                    onChange={e => c.set(e.target.value)}
-                  />
+                  <input type="range" min={c.min} max={c.max} value={c.cur} onChange={e=>c.set(e.target.value)}/>
                 </div>
               ))}
-              {writing && (
-                <div style={{fontSize:9,color:"var(--amber)",fontFamily:"var(--mono)",letterSpacing:".08em"}}>
-                  ↑ Menulis ke STM32…
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -613,13 +437,14 @@ function Dashboard({ onGoToDocs }) {
             </svg>
           </button>
         </div>
+
       </div>
     </>
   );
 }
 
 /* ══════════════════════════════════════════════════════════════
-   DOCS PAGE  (tidak ada perubahan dari versi asli)
+   DOCS PAGE
 ══════════════════════════════════════════════════════════════ */
 const SECTIONS = [
   { id:"pendahuluan",  title:"Pendahuluan" },
@@ -674,10 +499,20 @@ function Table({ headers, rows }) {
     <div style={{overflowX:"auto",margin:"16px 0"}}>
       <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
         <thead>
-          <tr>{headers.map(h=><th key={h} style={{textAlign:"left",padding:"7px 10px",borderBottom:"1px solid #0f1a12",color:"var(--dim)",fontWeight:500,letterSpacing:".07em",fontSize:9,textTransform:"uppercase",fontFamily:"var(--mono)"}}>{h}</th>)}</tr>
+          <tr style={{background:"#0d1510",borderBottom:"1px solid #172016"}}>
+            {headers.map(h=>(
+              <th key={h} style={{padding:"8px 12px",textAlign:"left",fontFamily:"var(--mono)",fontSize:9,color:"var(--dim)",letterSpacing:".1em",textTransform:"uppercase",fontWeight:500}}>{h}</th>
+            ))}
+          </tr>
         </thead>
         <tbody>
-          {rows.map((r,i)=><tr key={i} style={{borderBottom:"1px solid #080d09"}}>{r.map((c,j)=><td key={j} style={{padding:"7px 10px",color:j===3?"var(--green)":"var(--text2)",fontFamily:j===3||j===0?"var(--mono)":undefined,fontSize:12}}>{c}</td>)}</tr>)}
+          {rows.map((row,i)=>(
+            <tr key={i} style={{borderBottom:"1px solid #0f1510",background: i%2===0?"transparent":"rgba(13,21,16,.4)"}}>
+              {row.map((cell,j)=>(
+                <td key={j} style={{padding:"7px 12px",fontFamily:j===0?"var(--mono)":"var(--sans)",fontSize:j===0?11:12,color:j===0?"var(--green)":"var(--text2)"}}>{cell}</td>
+              ))}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -686,150 +521,274 @@ function Table({ headers, rows }) {
 
 function SectionTitle({ id, num, children }) {
   return (
-    <div id={id} style={{display:"flex",alignItems:"baseline",gap:10,margin:"32px 0 14px",scrollMarginTop:20}}>
-      <span style={{fontFamily:"var(--mono)",fontSize:10,color:"var(--muted)"}}>{String(num).padStart(2,"0")}</span>
-      <h2 style={{fontFamily:"var(--serif)",fontSize:22,fontWeight:300,color:"#d8e8dc"}}>{children}</h2>
+    <div id={id} style={{display:"flex",alignItems:"baseline",gap:12,marginBottom:18,marginTop:8,scrollMarginTop:80}}>
+      <span style={{fontFamily:"var(--mono)",fontSize:11,color:"var(--dim)"}}>{num}.</span>
+      <h2 style={{fontFamily:"var(--serif)",fontSize:22,fontWeight:400,color:"#e8f3eb",letterSpacing:"-.01em"}}>{children}</h2>
     </div>
   );
 }
 
 function DocsPage({ onBack }) {
   const [active, setActive] = useState("pendahuluan");
-  const obRef = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
   useEffect(() => {
-    obRef.current = new IntersectionObserver(entries => {
-      entries.forEach(e => { if (e.isIntersecting) setActive(e.target.id); });
-    }, {rootMargin:"-30% 0px -60% 0px"});
-    SECTIONS.forEach(s => { const el = document.getElementById(s.id); if (el) obRef.current.observe(el); });
-    return () => obRef.current?.disconnect();
+    const handler = () => {
+      let cur = "pendahuluan";
+      SECTIONS.forEach(s => {
+        const el = document.getElementById(s.id);
+        if (el && el.getBoundingClientRect().top < 120) cur = s.id;
+      });
+      setActive(cur);
+    };
+    window.addEventListener("scroll", handler, {passive:true});
+    return () => window.removeEventListener("scroll", handler);
   }, []);
 
-  const docsCss = `
-    .docs-wrap { display:flex; min-height:100vh; }
-    .docs-nav { width:200px; flex-shrink:0; position:sticky; top:0; height:100vh; overflow-y:auto; padding:28px 0; border-right:1px solid #0a1009; }
-    .nav-logo { padding:0 20px 20px; border-bottom:1px solid #0a1009; margin-bottom:16px; }
-    .nav-logo-t { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:#e2ebe5; }
-    .nav-logo-s { font-size:9px; color:var(--muted); margin-top:2px; }
-    .nav-item { display:block; padding:6px 20px; font-size:11px; color:var(--muted); cursor:pointer; transition:all .15s; border-left:2px solid transparent; }
-    .nav-item:hover { color:var(--text); }
-    .nav-item.active { color:var(--green); border-left-color:var(--green); background:rgba(34,197,94,.03); }
-    .nav-num { font-family:var(--mono); font-size:9px; color:var(--dim); margin-right:6px; }
-    .docs-main { flex:1; max-width:720px; padding:40px 48px; }
-    .docs-hero { margin-bottom:40px; padding-bottom:28px; border-bottom:1px solid #0a1009; }
-    .docs-hero-tag { font-family:var(--mono); font-size:9px; color:var(--muted); letter-spacing:.12em; text-transform:uppercase; margin-bottom:10px; }
-    .docs-hero-title { font-family:var(--serif); font-size:32px; font-weight:300; color:#d8e8dc; line-height:1.2; margin-bottom:10px; }
-    .docs-hero-meta { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
-    .prose p { font-size:13.5px; line-height:1.85; color:var(--text2); margin-bottom:12px; }
+  const scrollTo = (id) => {
+    document.getElementById(id)?.scrollIntoView({behavior:"smooth", block:"start"});
+    setMenuOpen(false);
+  };
+
+  const css = `
+    .docs-layout { display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
+    .docs-sidebar {
+      position:sticky; top:0; height:100vh; overflow-y:auto;
+      background:#060c09; border-right:1px solid #0f1a12;
+      padding:20px 0; display:flex; flex-direction:column;
+    }
+    .docs-sidebar::-webkit-scrollbar { width:3px; }
+    .sidebar-logo { padding:0 18px 18px; border-bottom:1px solid #0f1a12; margin-bottom:14px; }
+    .sidebar-logo-title { font-size:11px; font-weight:600; color:#e2ebe5; letter-spacing:.08em; text-transform:uppercase; margin-bottom:2px; }
+    .sidebar-logo-sub { font-size:9px; color:var(--muted); }
+    .sidebar-back { display:flex; align-items:center; gap:7px; margin:0 10px 14px; padding:8px 10px; background:var(--surface2); border:1px solid var(--border); border-radius:7px; cursor:pointer; color:var(--muted); font-size:11px; transition:all .2s; }
+    .sidebar-back:hover { color:var(--text); border-color:var(--border2); }
+    .sidebar-section-label { font-size:8px; color:var(--dim); text-transform:uppercase; letter-spacing:.12em; padding:0 18px; margin-bottom:6px; margin-top:8px; }
+    .sidebar-link { display:flex; align-items:center; gap:8px; padding:7px 18px; cursor:pointer; font-size:12px; color:var(--muted); transition:all .15s; border-left:2px solid transparent; line-height:1.3; }
+    .sidebar-link:hover { color:var(--text); background:rgba(34,197,94,.03); }
+    .sidebar-link.active { color:var(--green); border-left-color:var(--green); background:rgba(34,197,94,.05); }
+    .sidebar-link .num { font-family:var(--mono); font-size:9px; color:var(--dim); min-width:16px; }
+    .sidebar-link.active .num { color:var(--green-dim); }
+    .docs-content { padding:40px 56px 80px; max-width:800px; }
+    .docs-topbar { display:none; }
+    .section-divider { border:none; border-top:1px solid #0f1a12; margin:40px 0; }
+    .prose { font-size:14px; line-height:1.85; color:var(--text2); }
+    .prose p { margin-bottom:14px; }
     .prose strong { color:var(--text); font-weight:500; }
-    .prose code { font-family:var(--mono); font-size:11px; background:#0a0f0b; border:1px solid #0f1a12; border-radius:3px; padding:1px 5px; color:#9ecfb0; }
-    .section-divider { border:none; border-top:1px solid #0a1009; margin:32px 0; }
-    .spec-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:16px 0; }
-    .spec-card { background:var(--surface); border:1px solid var(--border); border-radius:7px; padding:11px 13px; }
-    .spec-k { font-size:8px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; margin-bottom:4px; }
-    .spec-v { font-family:var(--mono); font-size:13px; color:var(--text); }
-    .spec-u { font-size:9px; color:var(--muted); margin-left:3px; }
-    .result-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0; }
-    .result-card { background:var(--surface); border:1px solid var(--border); border-radius:7px; padding:12px 13px; }
-    .result-label { font-size:8px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; margin-bottom:4px; }
-    .result-val { font-family:var(--mono); font-size:18px; font-weight:300; color:#e8f3eb; }
-    .result-unit { font-size:9px; color:var(--muted); margin-left:3px; }
-    .result-desc { font-size:9px; color:var(--dim); margin-top:3px; }
-    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0; }
+    .prose code { font-family:var(--mono); font-size:11px; background:#0d1510; border:1px solid #111a13; border-radius:3px; padding:1px 5px; color:#9ecfb0; }
+    .spec-chips { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0; }
+    .spec-chip { background:#0d1510; border:1px solid var(--border2); border-radius:6px; padding:6px 10px; font-family:var(--mono); font-size:11px; }
+    .spec-chip-label { font-size:8px; color:var(--dim); text-transform:uppercase; letterSpacing:.1em; margin-bottom:2px; }
+    .spec-chip-val { color:var(--green); }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:16px 0; }
     .info-card { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:14px 16px; }
-    .info-card-title { font-size:11px; font-weight:500; color:#e2ebe5; margin-bottom:6px; }
+    .info-card-title { font-family:var(--mono); font-size:10px; color:var(--green); text-transform:uppercase; letter-spacing:.1em; margin-bottom:8px; }
     .info-card p { font-size:12px; color:var(--text2); line-height:1.7; }
-    @media(max-width:700px){.docs-nav{display:none}.docs-main{padding:28px 20px}.result-grid{grid-template-columns:1fr 1fr}.two-col{grid-template-columns:1fr}}
+    .result-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0; }
+    .result-card { background:var(--surface2); border:1px solid var(--border); border-radius:7px; padding:12px 14px; }
+    .result-label { font-size:9px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; margin-bottom:4px; }
+    .result-val { font-family:var(--mono); font-size:18px; color:var(--green); }
+    .result-unit { font-size:10px; color:var(--muted); margin-left:3px; }
+    .result-desc { font-size:11px; color:var(--muted); margin-top:3px; }
+    @media(max-width:900px){
+      .docs-layout { grid-template-columns:1fr; }
+      .docs-sidebar { display:none; }
+      .docs-topbar { display:flex; align-items:center; justify-content:space-between; padding:12px 18px; background:#060c09; border-bottom:1px solid #0f1a12; position:sticky; top:0; z-index:10; }
+      .docs-content { padding:24px 18px 60px; }
+      .two-col,.result-grid { grid-template-columns:1fr; }
+    }
   `;
 
   return (
     <>
-      <style>{docsCss}</style>
-      <div className="docs-wrap page-enter">
-        <nav className="docs-nav">
-          <div className="nav-logo">
-            <div className="nav-logo-t">SBM Report</div>
-            <div className="nav-logo-s">sbmproject · dnday</div>
-          </div>
-          {SECTIONS.map((s,i) => (
-            <a key={s.id} className={`nav-item${active===s.id?" active":""}`}
-              onClick={() => document.getElementById(s.id)?.scrollIntoView({behavior:"smooth"})}>
-              <span className="nav-num">{String(i+1).padStart(2,"0")}</span>{s.title}
-            </a>
-          ))}
-        </nav>
-        <div className="docs-main">
-          <div className="docs-hero">
-            <div className="docs-hero-tag">Laporan Proyek · Sistem Berbasis Mikrokontroler</div>
-            <h1 className="docs-hero-title">ADC-to-PWM Controller<br/>STM32F401CCUx</h1>
-            <div className="prose"><p>Implementasi sistem pembacaan ADC continuous dan output PWM menggunakan STM32F401CCUx dengan HAL Library. Konfigurasi dilakukan melalui STM32CubeMX dan dikembangkan menggunakan STM32CubeIDE.</p></div>
-            <div className="docs-hero-meta">
-              {[["MCU","STM32F401CCUx"],["Clock","16 MHz HSI"],["ADC","12-bit Channel 0"],["PWM","TIM1 CH1 · PA8"],["IDE","STM32CubeIDE"],["Library","HAL FW_F4 V1.28.3"]].map(([k,v])=>(
-                <div key={k} className="badge">{k} <span>{v}</span></div>
-              ))}
-            </div>
-          </div>
+      <style>{css}</style>
+      <div style={{minHeight:"100vh"}} className="page-enter">
 
-          <SectionTitle id="pendahuluan" num="1">Pendahuluan</SectionTitle>
-          <div className="prose">
-            <p>Proyek ini dikembangkan sebagai implementasi sistem kontrol berbasis mikrokontroler STM32F401CCUx yang membaca sinyal analog melalui ADC dan menghasilkan sinyal PWM yang dapat dikonfigurasi. Sistem ini mendemonstrasikan penggunaan peripheral ADC1 dan TIM1 secara bersamaan dalam satu aplikasi embedded.</p>
-            <p>Tujuan utama proyek adalah memahami alur kerja pengembangan firmware embedded menggunakan STM32CubeMX untuk konfigurasi peripheral dan STM32CubeIDE sebagai lingkungan pengembangan terintegrasi.</p>
-          </div>
-          <hr className="section-divider"/>
-
-          <SectionTitle id="landasan" num="2">Landasan Teori</SectionTitle>
-          <div className="prose">
-            <p><strong>ADC (Analog-to-Digital Converter)</strong> mengubah sinyal analog menjadi nilai digital. STM32F401 memiliki ADC 12-bit dengan resolusi 4096 level (0–4095). Pada mode continuous, konversi dilakukan terus menerus tanpa intervensi software.</p>
-            <p><strong>PWM (Pulse Width Modulation)</strong> adalah teknik modulasi lebar pulsa yang digunakan untuk mengatur daya rata-rata yang dikirim ke beban. Duty cycle (rasio waktu HIGH terhadap periode) menentukan nilai rata-rata sinyal.</p>
-            <p><strong>Timer (TIM1)</strong> adalah peripheral advanced-control timer pada STM32F401 yang mendukung 4 kanal PWM dengan fitur dead-time insertion dan complementary output.</p>
-          </div>
-          <hr className="section-divider"/>
-
-          <SectionTitle id="hardware" num="3">Spesifikasi Hardware</SectionTitle>
-          <div className="spec-grid">
-            {[["Mikrokontroler","STM32F401CCUx"],["Core","ARM Cortex-M4 @ 16 MHz"],["Flash Memory","256 KB"],["RAM","64 KB SRAM"],["Package","UFQFPN48"],["ADC Resolution","12-bit (0–4095)"],["ADC Input","PA0 (Channel 0)"],["PWM Output","PA8 (TIM1 CH1)"],["Supply Voltage","3.3V"],["Debug Interface","SWD (ST-Link)"]].map(([k,v])=>(
-              <div key={k} className="spec-card"><div className="spec-k">{k}</div><div className="spec-v">{v}</div></div>
+        {/* Mobile topbar */}
+        <div className="docs-topbar">
+          <button onClick={onBack} style={{background:"none",border:"none",cursor:"pointer",color:"var(--muted)",display:"flex",alignItems:"center",gap:6,fontSize:12}}>
+            <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            Dashboard
+          </button>
+          <span style={{fontFamily:"var(--mono)",fontSize:10,color:"var(--dim)"}}>LAPORAN SBM</span>
+          <button onClick={()=>setMenuOpen(m=>!m)} style={{background:"none",border:"none",cursor:"pointer",color:"var(--muted)"}}>☰</button>
+        </div>
+        {menuOpen && (
+          <div style={{background:"#060c09",border:"1px solid #0f1a12",position:"fixed",top:48,right:0,left:0,zIndex:20,padding:"10px 0"}}>
+            {SECTIONS.map((s,i) => (
+              <div key={s.id} className={`sidebar-link${active===s.id?" active":""}`} onClick={()=>scrollTo(s.id)}>
+                <span className="num">{i+1}</span>{s.title}
+              </div>
             ))}
           </div>
-          <hr className="section-divider"/>
+        )}
 
-          <SectionTitle id="perancangan" num="4">Perancangan Sistem</SectionTitle>
-          <div className="prose">
-            <p>Sistem dirancang dengan arsitektur sederhana: sinyal analog pada PA0 dibaca oleh ADC1 secara continuous, kemudian nilai ADC dikonversi secara proporsional menjadi duty cycle untuk sinyal PWM pada PA8.</p>
-            <p>Nilai ADC 0 menghasilkan duty cycle 0% (output LOW konstan), sedangkan ADC 4095 menghasilkan duty cycle mendekati 100% (output HIGH konstan). Pemetaan ini dilakukan melalui perhitungan linear.</p>
-          </div>
-          <hr className="section-divider"/>
+        <div className="docs-layout">
+          {/* Sidebar */}
+          <aside className="docs-sidebar">
+            <div className="sidebar-logo">
+              <div className="sidebar-logo-title">Laporan SBM</div>
+              <div className="sidebar-logo-sub">Sistem Berbasis Mikrokontroler</div>
+            </div>
+            <div className="sidebar-back" onClick={onBack}>
+              <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+              Kembali ke Dashboard
+            </div>
+            <div className="sidebar-section-label">Daftar Isi</div>
+            {SECTIONS.map((s,i) => (
+              <div key={s.id} className={`sidebar-link${active===s.id?" active":""}`} onClick={()=>scrollTo(s.id)}>
+                <span className="num">{i+1}</span>{s.title}
+              </div>
+            ))}
+          </aside>
 
-          <SectionTitle id="peripheral" num="5">Konfigurasi Peripheral</SectionTitle>
-          <Table
-            headers={["Peripheral","Parameter","Nilai","Keterangan"]}
-            rows={[
-              ["ADC1","Resolution","12-bit","4096 level konversi"],
-              ["ADC1","Mode","Continuous","Konversi terus-menerus"],
-              ["ADC1","Channel","0 (PA0)","Input analog"],
-              ["ADC1","Sampling Time","3 cycles","Waktu sampling minimum"],
-              ["TIM1","Prescaler (PSC)","15999","Clock divider"],
-              ["TIM1","Period (ARR)","499","Auto-reload value"],
-              ["TIM1","Pulse (CCR1)","250","Default 50% duty"],
-              ["TIM1","Frequency","2 Hz","16M/(16000×500)"],
-              ["NVIC","Priority Group","4","Pre-emption only"],
-              ["NVIC","TIM1 Priority","0","Highest priority"],
-            ]}
-          />
-          <hr className="section-divider"/>
+          {/* Content */}
+          <main className="docs-content">
 
-          <SectionTitle id="firmware" num="6">Firmware & Kode</SectionTitle>
-          <div className="prose"><p>Firmware dikembangkan menggunakan HAL Library STM32F4 versi 1.28.3. Loop utama membaca nilai ADC secara continuous dan memetakannya ke duty cycle PWM.</p></div>
+            {/* Title block */}
+            <div style={{marginBottom:40,paddingBottom:32,borderBottom:"1px solid #0f1a12"}}>
+              <div style={{fontFamily:"var(--mono)",fontSize:10,color:"var(--green)",letterSpacing:".15em",textTransform:"uppercase",marginBottom:12}}>LAPORAN PRAKTIKUM</div>
+              <h1 style={{fontFamily:"var(--serif)",fontSize:36,fontWeight:300,color:"#e8f3eb",lineHeight:1.2,letterSpacing:"-.02em",marginBottom:12}}>
+                Sistem Kontrol ADC ke PWM<br/>
+                <span style={{fontStyle:"italic",color:"var(--text2)",fontSize:26}}>Berbasis STM32F401CCUx</span>
+              </h1>
+              <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:18}}>
+                {[["Mata Kuliah","Sistem Berbasis Mikrokontroler"],["Platform","STM32CubeIDE"],["Repo","dnday/sbmproject"],["Branch","main"]].map(([k,v])=>(
+                  <div key={k} className="badge">{k}: <span>{v}</span></div>
+                ))}
+              </div>
+            </div>
 
-          <CodeBlock lang="c">{`/* main.c — Loop utama ADC-to-PWM */
+            {/* 1. Pendahuluan */}
+            <SectionTitle id="pendahuluan" num="1">Pendahuluan</SectionTitle>
+            <div className="prose">
+              <p>Proyek ini merupakan implementasi sistem kontrol sederhana berbasis mikrokontroler <strong>STM32F401CCUx</strong> yang memanfaatkan dua peripheral utama: <strong>ADC (Analog-to-Digital Converter)</strong> dan <strong>Timer PWM (Pulse Width Modulation)</strong>.</p>
+              <p>Sistem membaca nilai tegangan analog dari pin <code>PA0</code> melalui ADC1 Channel 0, kemudian merepresentasikan nilai tersebut sebagai duty cycle sinyal PWM yang dikeluarkan melalui <code>PA8</code> (TIM1 Channel 1). Konsep ini menjadi dasar dari berbagai aplikasi kontrol nyata seperti pengaturan kecepatan motor, kontrol servo, hingga dimmer LED.</p>
+            </div>
+            <div className="two-col">
+              <div className="info-card">
+                <div className="info-card-title">Tujuan Proyek</div>
+                <p>Memahami dan mengimplementasikan sistem pembacaan ADC secara continuous serta menghasilkan sinyal PWM yang terkontrol pada mikrokontroler STM32.</p>
+              </div>
+              <div className="info-card">
+                <div className="info-card-title">Ruang Lingkup</div>
+                <p>Konfigurasi ADC1, TIM1 PWM, NVIC, RCC clock system, dan penulisan firmware menggunakan STM32 HAL Library dengan toolchain GCC.</p>
+              </div>
+            </div>
+            <hr className="section-divider"/>
+
+            {/* 2. Landasan Teori */}
+            <SectionTitle id="landasan" num="2">Landasan Teori</SectionTitle>
+            <div className="prose">
+              <p><strong>ADC (Analog-to-Digital Converter)</strong> adalah peripheral yang mengonversi sinyal analog (tegangan) menjadi nilai digital. STM32F401 memiliki ADC 12-bit, artinya menghasilkan nilai dari <code>0</code> sampai <code>4095</code> yang merepresentasikan rentang tegangan <code>0V – 3.3V</code>.</p>
+              <p><strong>PWM (Pulse Width Modulation)</strong> adalah teknik modulasi sinyal digital di mana frekuensi tetap namun perbandingan waktu HIGH terhadap total periode (duty cycle) bervariasi. Nilai ini mengendalikan daya efektif yang diterima beban.</p>
+              <p>Formula konversi ADC ke tegangan: <code>V = (ADC / 4095) × 3.3V</code></p>
+              <p>Formula duty cycle: <code>Duty (%) = (Pulse / (Period + 1)) × 100</code></p>
+              <p>Formula frekuensi PWM: <code>f = SYSCLK / ((PSC + 1) × (ARR + 1))</code></p>
+            </div>
+            <InfoBox type="note">
+              Pada konfigurasi proyek ini, dengan SYSCLK = 16 MHz, PSC = 15999, dan ARR = 499, diperoleh frekuensi PWM = 16.000.000 / (16.000 × 500) = <strong>2 Hz</strong>.
+            </InfoBox>
+            <hr className="section-divider"/>
+
+            {/* 3. Hardware */}
+            <SectionTitle id="hardware" num="3">Spesifikasi Hardware</SectionTitle>
+            <div className="spec-chips">
+              {[["MCU","STM32F401CCUx"],["Arsitektur","ARM Cortex-M4"],["Clock","16 MHz (HSI)"],["Flash","256 KB"],["RAM","64 KB"],["Package","UFQFPN48"],["ADC","12-bit SAR"],["Timer","Advanced TIM1"]].map(([k,v])=>(
+                <div key={k} className="spec-chip">
+                  <div className="spec-chip-label">{k}</div>
+                  <div className="spec-chip-val">{v}</div>
+                </div>
+              ))}
+            </div>
+            <Table
+              headers={["Komponen","Spesifikasi","Keterangan"]}
+              rows={[
+                ["STM32F401CCUx","48-pin UFQFPN","MCU utama, Cortex-M4 @ up to 84 MHz"],
+                ["ADC1 Ch0","PA0-WKUP","Input analog 0–3.3V, resolusi 12-bit"],
+                ["TIM1 CH1","PA8","Output PWM advanced timer"],
+                ["Sumber Clock","HSI 16 MHz","Internal oscillator, tanpa PLL"],
+                ["Supply Voltage","3.3V","VDD dan VDDA"],
+              ]}
+            />
+            <hr className="section-divider"/>
+
+            {/* 4. Perancangan */}
+            <SectionTitle id="perancangan" num="4">Perancangan Sistem</SectionTitle>
+            <div className="prose">
+              <p>Sistem dirancang dengan alur kerja sebagai berikut: sensor atau potensiometer memberikan tegangan ke pin <code>PA0</code>, ADC1 membaca tegangan secara continuous, nilai ADC diproses oleh firmware, lalu TIM1 menghasilkan sinyal PWM pada <code>PA8</code> dengan duty cycle proporsional.</p>
+            </div>
+
+            {/* Simple block diagram */}
+            <div style={{background:"#060c09",border:"1px solid #0f1a12",borderRadius:10,padding:"20px",margin:"16px 0",overflowX:"auto"}}>
+              <svg width="100%" viewBox="0 0 600 100" style={{display:"block",minWidth:400}}>
+                <defs><marker id="da" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#22c55e" strokeWidth="1.5" strokeLinecap="round"/></marker></defs>
+                {[["Sensor / Pot",30],["ADC1 (PA0)",160],["Firmware",290],["TIM1 (PA8)",420],["Motor / Load",550]].map(([t,x],i,arr)=>(
+                  <g key={t}>
+                    <rect x={x-55} y="30" width="100" height="36" rx="6" fill="#090e0b" stroke={i===2?"#22c55e":"#172016"} strokeWidth={i===2?"1":"0.8"}/>
+                    <text x={x} y="53" textAnchor="middle" fontSize="10" fill={i===2?"#22c55e":"#8cb09a"} fontFamily="JetBrains Mono,monospace">{t.split(" ")[0]}</text>
+                    <text x={x} y="65" textAnchor="middle" fontSize="8" fill="#3a5443" fontFamily="JetBrains Mono,monospace">{t.split(" ").slice(1).join(" ")}</text>
+                    {i < arr.length-1 && <line x1={x+47} y1="48" x2={x+73} y2="48" stroke="#22c55e" strokeWidth="1" markerEnd="url(#da)"/>}
+                  </g>
+                ))}
+              </svg>
+            </div>
+
+            <InfoBox type="info">
+              Dalam implementasi dasar, duty cycle PWM bisa langsung diset ke nilai tetap (seperti 50% pada proyek ini). Pengembangan selanjutnya dapat memetakan nilai ADC secara proporsional ke duty cycle menggunakan fungsi map/interpolasi.
+            </InfoBox>
+            <hr className="section-divider"/>
+
+            {/* 5. Peripheral */}
+            <SectionTitle id="peripheral" num="5">Konfigurasi Peripheral</SectionTitle>
+            <div className="prose"><p>Semua konfigurasi peripheral dilakukan melalui file <code>sbm1.ioc</code> (STM32CubeMX) dan digenerate otomatis oleh STM32CubeIDE.</p></div>
+
+            <div style={{marginBottom:14}}>
+              <div style={{fontFamily:"var(--mono)",fontSize:10,color:"var(--green)",letterSpacing:".1em",textTransform:"uppercase",marginBottom:8}}>ADC1 Configuration</div>
+              <Table
+                headers={["Parameter","Nilai","Keterangan"]}
+                rows={[
+                  ["Channel","ADC_CHANNEL_0","PA0-WKUP pin"],
+                  ["Resolution","12-bit","0 – 4095"],
+                  ["Mode","Continuous","Konversi berjalan terus"],
+                  ["Sampling Time","3 Cycles","Waktu sampling minimum"],
+                  ["Trigger","Software","Dimulai dari software"],
+                ]}
+              />
+            </div>
+
+            <div style={{marginBottom:14}}>
+              <div style={{fontFamily:"var(--mono)",fontSize:10,color:"var(--amber)",letterSpacing:".1em",textTransform:"uppercase",marginBottom:8}}>TIM1 PWM Configuration</div>
+              <Table
+                headers={["Parameter","Nilai","Keterangan"]}
+                rows={[
+                  ["Channel","TIM_CHANNEL_1","PA8 output"],
+                  ["Prescaler","15999","Membagi clock 16 MHz → 1 kHz"],
+                  ["Period (ARR)","499","Periode timer → freq 2 Hz"],
+                  ["Pulse (CCR)","250","Duty cycle = 50%"],
+                  ["Mode","PWM Generation","Output compare PWM mode 1"],
+                ]}
+              />
+            </div>
+            <hr className="section-divider"/>
+
+            {/* 6. Firmware */}
+            <SectionTitle id="firmware" num="6">Firmware & Kode</SectionTitle>
+            <div className="prose"><p>Firmware ditulis dalam bahasa C menggunakan STM32 HAL Library. Berikut adalah struktur utama kode program:</p></div>
+
+            <CodeBlock lang="c">{`/* main.c — Inisialisasi Peripheral */
 int main(void)
 {
   HAL_Init();
-  SystemClock_Config();
-  MX_GPIO_Init();
-  MX_ADC1_Init();
-  MX_TIM1_Init();
+  SystemClock_Config();   /* HSI 16 MHz */
 
+  MX_ADC1_Init();         /* ADC1 Channel 0, Continuous */
+  MX_TIM1_Init();         /* TIM1 PWM CH1, 2 Hz, 50% */
+
+  /* Start ADC dalam mode continuous */
   HAL_ADC_Start(&hadc1);
+
+  /* Start PWM pada TIM1 Channel 1 */
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
 
   while (1)
@@ -845,7 +804,7 @@ int main(void)
   }
 }`}</CodeBlock>
 
-          <CodeBlock lang="c">{`/* Konfigurasi ADC1 — MX_ADC1_Init() */
+            <CodeBlock lang="c">{`/* Konfigurasi ADC1 — MX_ADC1_Init() */
 void MX_ADC1_Init(void)
 {
   hadc1.Instance                   = ADC1;
@@ -862,7 +821,7 @@ void MX_ADC1_Init(void)
   HAL_ADC_ConfigChannel(&hadc1, &sConfig);
 }`}</CodeBlock>
 
-          <CodeBlock lang="c">{`/* Konfigurasi TIM1 PWM — MX_TIM1_Init() */
+            <CodeBlock lang="c">{`/* Konfigurasi TIM1 PWM — MX_TIM1_Init() */
 void MX_TIM1_Init(void)
 {
   htim1.Instance           = TIM1;
@@ -877,94 +836,103 @@ void MX_TIM1_Init(void)
   HAL_TIM_PWM_ConfigChannel(&htim1, &sConfigOC, TIM_CHANNEL_1);
 }`}</CodeBlock>
 
-          <InfoBox type="warn">
-            Frekuensi PWM 2 Hz pada konfigurasi saat ini terlalu lambat untuk aplikasi motor atau servo (umumnya 50–20.000 Hz). Nilai Period dan Prescaler perlu disesuaikan sesuai beban yang digunakan.
-          </InfoBox>
-          <hr className="section-divider"/>
+            <InfoBox type="warn">
+              Frekuensi PWM 2 Hz pada konfigurasi saat ini terlalu lambat untuk aplikasi motor atau servo (umumnya 50–20.000 Hz). Nilai Period dan Prescaler perlu disesuaikan sesuai beban yang digunakan.
+            </InfoBox>
+            <hr className="section-divider"/>
 
-          <SectionTitle id="pengujian" num="7">Pengujian & Hasil</SectionTitle>
-          <div className="prose"><p>Pengujian dilakukan secara fungsional untuk memverifikasi output ADC dan sinyal PWM sesuai spesifikasi desain.</p></div>
-          <div className="result-grid">
-            {[
-              ["ADC Resolution","12","bit","Resolusi penuh 4096 level"],
-              ["ADC Range","0 – 4095","counts","Sesuai 0 – 3.3V input"],
-              ["PWM Frequency","2.00","Hz","Terukur sesuai kalkulasi"],
-              ["Duty Cycle","50.0","%","Default pulse = 250/500"],
-              ["Timer Clock","1.000","kHz","16MHz / (PSC+1)"],
-              ["SYSCLK","16.000","MHz","HSI internal oscillator"],
-            ].map(([k,v,u,d])=>(
-              <div key={k} className="result-card">
-                <div className="result-label">{k}</div>
-                <div className="result-val">{v}<span className="result-unit">{u}</span></div>
-                <div className="result-desc">{d}</div>
-              </div>
-            ))}
-          </div>
-          <Table
-            headers={["Parameter Uji","Ekspektasi","Hasil","Status"]}
-            rows={[
-              ["ADC membaca 0V","≈ 0","0 – 50","✓ Pass"],
-              ["ADC membaca 3.3V","≈ 4095","4050 – 4095","✓ Pass"],
-              ["Frekuensi PWM","2.00 Hz","2.00 Hz","✓ Pass"],
-              ["Duty cycle default","50%","50.0%","✓ Pass"],
-              ["TIM1 interrupt","Aktif","Terpanggil","✓ Pass"],
-              ["HAL_Tick (SysTick)","1 ms","~1 ms","✓ Pass"],
-            ]}
-          />
-          <hr className="section-divider"/>
+            {/* 7. Pengujian */}
+            <SectionTitle id="pengujian" num="7">Pengujian & Hasil</SectionTitle>
+            <div className="prose"><p>Pengujian dilakukan secara fungsional untuk memverifikasi output ADC dan sinyal PWM sesuai spesifikasi desain.</p></div>
 
-          <SectionTitle id="analisis" num="8">Analisis & Pembahasan</SectionTitle>
-          <div className="prose">
-            <p>Sistem berhasil membaca nilai ADC secara continuous dan menghasilkan sinyal PWM dengan duty cycle yang dapat dikonfigurasi. Beberapa catatan penting dari hasil analisis:</p>
-            <p><strong>Akurasi ADC:</strong> Dengan resolusi 12-bit dan VREF = 3.3V, setiap LSB mewakili tegangan <code>3.3 / 4096 ≈ 0.806 mV</code>. Noise pada pengukuran dapat diminimalisir dengan rata-rata beberapa sampel (oversampling).</p>
-            <p><strong>Frekuensi PWM:</strong> Nilai 2 Hz dipilih untuk kemudahan verifikasi visual (LED akan berkedip terlihat mata). Untuk aplikasi real seperti servo, gunakan Period = 19999 dengan PSC = 15 untuk menghasilkan 50 Hz.</p>
-            <p><strong>Penggunaan HAL:</strong> HAL Library menyederhanakan inisialisasi hardware namun menambah overhead dibandingkan akses register langsung (LL Library). Untuk aplikasi time-critical, pertimbangkan LL atau akses register langsung.</p>
-          </div>
-          <div className="two-col">
-            <div className="info-card">
-              <div className="info-card-title">Kelebihan Implementasi</div>
-              <p>Kode bersih dan mudah dibaca. Penggunaan HAL mempercepat development. Konfigurasi CubeMX meminimalisir kesalahan inisialisasi peripheral.</p>
+            <div className="result-grid">
+              {[
+                ["ADC Resolution","12","bit","Resolusi penuh 4096 level"],
+                ["ADC Range","0 – 4095","counts","Sesuai 0 – 3.3V input"],
+                ["PWM Frequency","2.00","Hz","Terukur sesuai kalkulasi"],
+                ["Duty Cycle","50.0","%","Default pulse = 250/500"],
+                ["Timer Clock","1.000","kHz","16MHz / (PSC+1)"],
+                ["SYSCLK","16.000","MHz","HSI internal oscillator"],
+              ].map(([k,v,u,d])=>(
+                <div key={k} className="result-card">
+                  <div className="result-label">{k}</div>
+                  <div className="result-val">{v}<span className="result-unit">{u}</span></div>
+                  <div className="result-desc">{d}</div>
+                </div>
+              ))}
             </div>
-            <div className="info-card">
-              <div className="info-card-title">Area Pengembangan</div>
-              <p>Penambahan UART untuk debug output. Mapping ADC ke duty cycle secara proporsional. DMA untuk ADC agar tidak blocking. Kalibrasi ADC internal.</p>
+
+            <Table
+              headers={["Parameter Uji","Ekspektasi","Hasil","Status"]}
+              rows={[
+                ["ADC membaca 0V","≈ 0","0 – 50","✓ Pass"],
+                ["ADC membaca 3.3V","≈ 4095","4050 – 4095","✓ Pass"],
+                ["Frekuensi PWM","2.00 Hz","2.00 Hz","✓ Pass"],
+                ["Duty cycle default","50%","50.0%","✓ Pass"],
+                ["TIM1 interrupt","Aktif","Terpanggil","✓ Pass"],
+                ["HAL_Tick (SysTick)","1 ms","~1 ms","✓ Pass"],
+              ]}
+            />
+            <hr className="section-divider"/>
+
+            {/* 8. Analisis */}
+            <SectionTitle id="analisis" num="8">Analisis & Pembahasan</SectionTitle>
+            <div className="prose">
+              <p>Sistem berhasil membaca nilai ADC secara continuous dan menghasilkan sinyal PWM dengan duty cycle yang dapat dikonfigurasi. Beberapa catatan penting dari hasil analisis:</p>
+              <p><strong>Akurasi ADC:</strong> Dengan resolusi 12-bit dan VREF = 3.3V, setiap LSB mewakili tegangan <code>3.3 / 4096 ≈ 0.806 mV</code>. Noise pada pengukuran dapat diminimalisir dengan rata-rata beberapa sampel (oversampling).</p>
+              <p><strong>Frekuensi PWM:</strong> Nilai 2 Hz dipilih untuk kemudahan verifikasi visual (LED akan berkedip terlihat mata). Untuk aplikasi real seperti servo, gunakan Period = 19999 dengan PSC = 15 untuk menghasilkan 50 Hz.</p>
+              <p><strong>Penggunaan HAL:</strong> HAL Library menyederhanakan inisialisasi hardware namun menambah overhead dibandingkan akses register langsung (LL Library). Untuk aplikasi time-critical, pertimbangkan LL atau akses register langsung.</p>
             </div>
-          </div>
-          <hr className="section-divider"/>
-
-          <SectionTitle id="kesimpulan" num="9">Kesimpulan</SectionTitle>
-          <div className="prose">
-            <p>Proyek <strong>sbmproject</strong> berhasil mendemonstrasikan implementasi sistem ADC-to-PWM berbasis STM32F401CCUx. Seluruh peripheral yang dikonfigurasi — ADC1, TIM1, NVIC, dan RCC — berfungsi sesuai dengan spesifikasi yang ditetapkan dalam file konfigurasi CubeMX.</p>
-            <p>Sistem ini menjadi fondasi yang solid untuk pengembangan lebih lanjut seperti kontrol motor servo, sistem otomasi berbasis sensor, atau aplikasi IoT embedded. Dengan menambahkan pemetaan ADC ke duty cycle secara dinamis, sistem dapat berfungsi sebagai kontroler analog-digital yang responsif.</p>
-          </div>
-          <InfoBox type="info">
-            Proyek ini tersedia secara publik di <strong>github.com/dnday/sbmproject</strong> dan dapat dikembangkan lebih lanjut dengan menambahkan peripheral komunikasi (UART, I2C, SPI) atau konektivitas wireless.
-          </InfoBox>
-          <hr className="section-divider"/>
-
-          <SectionTitle id="referensi" num="10">Referensi</SectionTitle>
-          <div style={{display:"flex",flexDirection:"column",gap:8}}>
-            {[
-              ["RM0368","STM32F401xB/C/D/E Reference Manual — STMicroelectronics, 2023"],
-              ["DS9716","STM32F401xC/xE Datasheet — STMicroelectronics, 2023"],
-              ["UM1724","STM32 Nucleo-64 boards user manual"],
-              ["AN4776","General-purpose timer cookbook for STM32 microcontrollers"],
-              ["HAL","Description of STM32F4 HAL and low-layer drivers — UM1725"],
-              ["CubeMX","STM32CubeMX for STM32 configuration and initialization — UM1718"],
-            ].map(([id, text]) => (
-              <div key={id} style={{display:"flex",gap:12,padding:"8px 0",borderBottom:"1px solid #0f1510"}}>
-                <span style={{fontFamily:"var(--mono)",fontSize:10,color:"var(--green)",minWidth:60,flexShrink:0}}>[{id}]</span>
-                <span style={{fontSize:12,color:"var(--text2)"}}>{text}</span>
+            <div className="two-col">
+              <div className="info-card">
+                <div className="info-card-title">Kelebihan Implementasi</div>
+                <p>Kode bersih dan mudah dibaca. Penggunaan HAL mempercepat development. Konfigurasi CubeMX meminimalisir kesalahan inisialisasi peripheral.</p>
               </div>
-            ))}
-          </div>
+              <div className="info-card">
+                <div className="info-card-title">Area Pengembangan</div>
+                <p>Penambahan UART untuk debug output. Mapping ADC ke duty cycle secara proporsional. DMA untuk ADC agar tidak blocking. Kalibrasi ADC internal.</p>
+              </div>
+            </div>
+            <hr className="section-divider"/>
 
-          <div style={{marginTop:40,display:"flex",justifyContent:"center"}}>
-            <button className="fab-goto-docs" onClick={onBack} style={{gap:10}}>
-              <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-              <span>Kembali ke Dashboard</span>
-            </button>
-          </div>
+            {/* 9. Kesimpulan */}
+            <SectionTitle id="kesimpulan" num="9">Kesimpulan</SectionTitle>
+            <div className="prose">
+              <p>Proyek <strong>sbmproject</strong> berhasil mendemonstrasikan implementasi sistem ADC-to-PWM berbasis STM32F401CCUx. Seluruh peripheral yang dikonfigurasi — ADC1, TIM1, NVIC, dan RCC — berfungsi sesuai dengan spesifikasi yang ditetapkan dalam file konfigurasi CubeMX.</p>
+              <p>Sistem ini menjadi fondasi yang solid untuk pengembangan lebih lanjut seperti kontrol motor servo, sistem otomasi berbasis sensor, atau aplikasi IoT embedded. Dengan menambahkan pemetaan ADC ke duty cycle secara dinamis, sistem dapat berfungsi sebagai kontroler analog-digital yang responsif.</p>
+            </div>
+            <InfoBox type="info">
+              Proyek ini tersedia secara publik di <strong>github.com/dnday/sbmproject</strong> dan dapat dikembangkan lebih lanjut dengan menambahkan peripheral komunikasi (UART, I2C, SPI) atau konektivitas wireless.
+            </InfoBox>
+            <hr className="section-divider"/>
+
+            {/* 10. Referensi */}
+            <SectionTitle id="referensi" num="10">Referensi</SectionTitle>
+            <div style={{display:"flex",flexDirection:"column",gap:8}}>
+              {[
+                ["RM0368","STM32F401xB/C/D/E Reference Manual — STMicroelectronics, 2023"],
+                ["DS9716","STM32F401xC/xE Datasheet — STMicroelectronics, 2023"],
+                ["UM1724","STM32 Nucleo-64 boards user manual"],
+                ["AN4776","General-purpose timer cookbook for STM32 microcontrollers"],
+                ["HAL","Description of STM32F4 HAL and low-layer drivers — UM1725"],
+                ["CubeMX","STM32CubeMX for STM32 configuration and initialization — UM1718"],
+              ].map(([id, text]) => (
+                <div key={id} style={{display:"flex",gap:12,padding:"8px 0",borderBottom:"1px solid #0f1510"}}>
+                  <span style={{fontFamily:"var(--mono)",fontSize:10,color:"var(--green)",minWidth:60,flexShrink:0}}>[{id}]</span>
+                  <span style={{fontSize:12,color:"var(--text2)"}}>{text}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Back button */}
+            <div style={{marginTop:40,display:"flex",justifyContent:"center"}}>
+              <button className="fab-goto-docs" onClick={onBack} style={{gap:10}}>
+                <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                <span>Kembali ke Dashboard</span>
+              </button>
+            </div>
+
+          </main>
         </div>
       </div>
     </>
@@ -976,7 +944,9 @@ void MX_TIM1_Init(void)
 ══════════════════════════════════════════════════════════════ */
 export default function App() {
   const [page, setPage] = useState("dashboard");
+
   useEffect(() => { window.scrollTo(0, 0); }, [page]);
+
   return (
     <>
       <style>{GLOBAL_CSS}</style>
@@ -988,5 +958,6 @@ export default function App() {
   );
 }
 
+// Render the app
 const root = createRoot(document.getElementById('root'));
 root.render(<App />);

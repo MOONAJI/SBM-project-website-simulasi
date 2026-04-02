@@ -1,53 +1,146 @@
-# SBM Monitor (React + Vite + pyocd)
+# SBM Monitor Simulator
 
-Aplikasi monitoring STM32F401CCUx via ADC1/TIM1 dengan UI React + Vite dan backend FastAPI + pyocd. Frontend dapat di-deploy di Vercel, backend harus dijalankan lokal/mesin yang punya ST-Link.
+Aplikasi web untuk monitoring dan simulasi analog-to-digital conversion (ADC) berbasis browser. Build dengan **React**, **Vite**, dan **Recharts** untuk visualisasi data real-time.
 
-## 1. Setup awal (satu kali)
+## 📋 Deskripsi
 
-1. Install deps frontend:
+SBM Monitor Simulator adalah platform monitoring yang mensimulasikan pengumpulan data sensor dan menampilkannya dalam dashboard interaktif. Cocok untuk:
+- Testing dan development ADC monitoring
+- Pembelajaran sistem akuisisi data
+- Prototype dashboard monitoring
+
+## 🚀 Fitur
+
+- 📊 Visualisasi data real-time dengan Recharts
+- ⚡ Development server dengan Vite (`npm run dev`)
+- 🔧 Hot Module Replacement (HMR) untuk development
+- 📦 Optimized production build
+- ✨ Modern React 19 dengan functional components
+
+## 📦 Tech Stack
+
+- **Frontend**: React 19.2.4
+- **Build Tool**: Vite 8.0.1
+- **Visualization**: Recharts 3.8.1
+- **Linter**: ESLint 9.39.4
+- **Package Manager**: npm/Node.js
+
+## ⚙️ Setup & Installation
+
+### Prerequisites
+- Node.js >= 20.x
+- npm atau yarn
+
+### 1. Install Dependencies
 
 ```bash
 npm install
 ```
 
-2. Install Python deps backend (di folder `src/backend`):
+### 2. Environment Setup (opsional)
+Buat file `.env.local` jika diperlukan konfigurasi custom:
 
-```bash
-cd src/backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -U pip
-pip install -r requirements.txt
+```
+VITE_API_URL=http://localhost:5173
 ```
 
-3. Pastikan `pyocd` dan driver ST-Link terpasang:
+## 🏃 Running
 
-- Debian/Ubuntu: `sudo apt install -y python3-venv python3-pip libusb-1.0-0-dev`
-- jika perlu lanjutan: `pip install pyocd==0.35.0` (versi stabil untuk kode ini)
-
-## 2. Menjalankan backend
-
-### Linux/macOS
-
-Jalankan dari root proyek:
+### Development Server
 
 ```bash
-bash src/start_backend.sh
+npm run dev
 ```
 
-or gunakan secara manual:
+Server akan berjalan di `http://localhost:5173/`
+- Hot reload aktif untuk perubahan code
+- Access dari browser lokal
+
+### Production Build
 
 ```bash
-cd src/backend
-source .venv/bin/activate
-python server.py
+npm run build
 ```
 
-### Windows (PowerShell)
+Output di folder `dist/` siap untuk deployment.
 
-```powershell
-cd .\src\backend
-.\.venv\Scripts\Activate.ps1
+### Preview Production Build
+
+```bash
+npm run preview
+```
+
+## 📝 Linting
+
+Check code quality:
+
+```bash
+npm run lint
+```
+
+## 📂 Project Structure
+
+```
+sbm-project-simulasi/
+├── src/
+│   ├── App.jsx           # Main app component
+│   ├── App.css           # App styling
+│   ├── main.jsx          # Entry point
+│   ├── index.css         # Global styles
+│   └── assets/           # Static assets
+├── public/               # Public static files
+├── index.html            # HTML template
+├── vite.config.js        # Vite configuration
+├── eslint.config.js      # ESLint rules
+├── package.json          # Dependencies & scripts
+└── README.md
+```
+
+## 🌐 Deployment
+
+### Vercel / Netlify
+
+```bash
+npm run build
+```
+
+Deploy folder `dist/` ke platform pilihan.
+
+### Docker (optional)
+
+```dockerfile
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
+EXPOSE 5173
+CMD ["npm", "run", "preview"]
+```
+
+## 🐛 Troubleshooting
+
+### "vite: not found"
+```bash
+npm install
+```
+
+### Port 5173 sudah terpakai
+```bash
+npm run dev -- --port 3000
+```
+
+### Build error
+```bash
+rm -rf node_modules package-lock.json
+npm install
+npm run build
+```
+
+## 📄 License
+
+MIT
 python server.py
 ```
 
